@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>쪽지 찾기 단서</title>
+<meta property="og:title" content="💌 쪽지 찾기 단서">
+<meta property="og:description" content="QR을 찍어 숨겨진 쪽지를 모두 찾아보세요">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1e1e1b; --card: #2b2b27; --card2: #33332e; --line: #45453f;
+    --text: #f3efe6; --muted: #a8a397; --accent: #f08a6c;
+    --green: #1f4a35; --green-t: #f3efe6; --mint: #a8e0b8;
+    --warn-bg: #352a20; --warn: #f2c08a; --paper: #fff4c7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: Pretendard, "Noto Sans KR", sans-serif; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 18px 20px 60px; }
+  .hidden { display: none !important; }
+
+  .hero {
+    background: var(--green); border-radius: 26px; padding: 24px 22px;
+    display: flex; align-items: center; gap: 14px; box-shadow: 0 6px 0 #141411;
+  }
+  .hero .txt { flex: 1; min-width: 0; }
+  .hero h1 { font-size: 28px; margin: 0; line-height: 1.25; word-break: keep-all; }
+  .hero p { margin: 8px 0 0; font-size: 16px; opacity: .9; word-break: keep-all; }
+  .stamp-big {
+    width: 76px; height: 76px; flex-shrink: 0; border-radius: 50%;
+    border: 2px solid var(--green-t); outline: 2px solid var(--green-t); outline-offset: 4px;
+    display: flex; align-items: center; justify-content: center; font-size: 34px;
+  }
+
+  .head { display: flex; justify-content: space-between; align-items: flex-end; margin: 28px 0 14px; }
+  .head h2 { font-size: 26px; margin: 0; }
+  .head .sub { color: var(--muted); font-size: 18px; margin-top: 6px; }
+  .head .sub b { color: var(--text); }
+  .score { color: var(--mint); font-size: 52px; font-weight: 800; line-height: 1; }
+  .score small { color: var(--muted); font-size: 24px; font-weight: 500; }
+  .progress { height: 10px; background: var(--card2); border-radius: 10px; overflow: hidden; }
+  .progress i { display: block; height: 100%; background: var(--mint); border-radius: 10px; transition: width .6s; }
+
+  .list { margin-top: 18px; border-top: 1px solid var(--line); }
+  .item {
+    display: flex; align-items: center; gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--line);
+    background: none; border-left: 0; border-right: 0; border-top: 0; width: 100%; color: inherit; font: inherit; text-align: left;
+  }
+  button.item { cursor: pointer; }
+  .item .mark {
+    width: 62px; height: 62px; flex-shrink: 0; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+    border: 2px dashed var(--muted); color: var(--muted);
+  }
+  .item.got .mark { border: 2px solid var(--accent); outline: 2px solid var(--accent); outline-offset: 3px; color: var(--accent); font-size: 26px; }
+  .item.new .mark { animation: stamp .6s ease-out; }
+  @keyframes stamp { 0% { transform: scale(2.2) rotate(-25deg); opacity: 0; } 60% { transform: scale(.9); opacity: 1; } 100% { transform: scale(1); } }
+  .item .name { flex: 1; font-size: 24px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .state { color: var(--muted); font-size: 18px; white-space: nowrap; }
+  .item.got .state { color: var(--accent); font-weight: 800; }
+
+  .help { color: var(--muted); font-size: 17px; line-height: 1.6; margin: 22px 0; word-break: keep-all; }
+
+  .done {
+    background: var(--warn-bg); color: var(--warn); border-radius: 18px; padding: 18px; text-align: center;
+    margin-top: 20px; font-size: 17px; line-height: 1.5; font-weight: 700;
+  }
+  .done.ok { background: #20382a; color: var(--mint); }
+  .done big { display: block; font-size: 26px; margin-bottom: 4px; color: var(--text); }
+
+  /* 쪽지 팝업 */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 5; }
+  .note {
+    width: 100%; max-width: 420px; background: var(--paper); color: #3b3226; border-radius: 6px;
+    padding: 24px 22px 18px; position: relative; transform: rotate(-1deg);
+    background-image: repeating-linear-gradient(transparent 0 33px, rgba(0,0,0,.08) 33px 34px);
+    box-shadow: 0 10px 30px rgba(0,0,0,.4); animation: unfold .45s ease-out;
+  }
+  @keyframes unfold { from { transform: scale(.6) rotate(-8deg); opacity: 0; } to { transform: scale(1) rotate(-1deg); opacity: 1; } }
+  .note::before {
+    content: ""; position: absolute; top: -11px; left: 50%; width: 96px; height: 24px;
+    transform: translateX(-50%) rotate(2deg); background: rgba(255,255,255,.55);
+  }
+  .note .nt { font-size: 15px; font-weight: 700; color: #b0603f; margin-bottom: 6px; }
+  .note .nm { font-size: 21px; line-height: 34px; white-space: pre-wrap; word-break: break-word; min-height: 102px; margin: 0; }
+  .note .nm a { color: #b0603f; }
+  .note .again { font-size: 13px; color: #8a7d6b; margin-top: 8px; }
+  .note button {
+    display: block; width: 100%; margin-top: 16px; padding: 13px; border: none; border-radius: 12px;
+    background: #3b3226; color: #fff4c7; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer;
+  }
+
+  .center { text-align: center; color: var(--muted); padding: 40px 0; font-size: 17px; line-height: 1.6; }
+  .err { color: #ff8a7a; }
+
+  /* 공개 보기 */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 22px; }
+  .stat { background: var(--card); border-radius: 16px; padding: 14px 16px; }
+  .stat.warn { background: var(--warn-bg); }
+  .stat .label { color: var(--muted); font-size: 14px; }
+  .stat.warn .label { color: var(--warn); }
+  .stat .num { font-size: 32px; font-weight: 800; margin-top: 6px; }
+  .stat .num small { font-size: 14px; font-weight: 600; margin-left: 3px; }
+  .sec { font-size: 20px; margin: 30px 0 10px; }
+  .player { border-top: 1px solid var(--line); padding: 13px 0; display: flex; justify-content: space-between; align-items: center; }
+  .player .no { font-size: 20px; font-weight: 800; }
+  .player .names { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .player .r { text-align: right; }
+  .player .cnt { font-size: 17px; font-weight: 700; }
+  .player .st { font-size: 13px; color: var(--muted); }
+  .player .st.wait { color: var(--warn); }
+  .player .st.ok { color: var(--mint); }
+  .bar-row { display: grid; grid-template-columns: 84px 1fr 46px; align-items: center; gap: 12px; margin: 14px 0; }
+  .bar-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { height: 9px; border-radius: 9px; background: var(--card2); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--mint); border-radius: 9px; transition: width .4s; }
+  .bar-row .n { text-align: right; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="txt">
+      <h1 id="title">쪽지 찾기 단서</h1>
+      <p id="heroSub">숨겨진 쪽지를 모두 찾아보세요.</p>
+    </div>
+    <div class="stamp-big">💌</div>
+  </div>
+
+  <div id="loading" class="center">불러오는 중…</div>
+
+  <!-- 내 단서판 -->
+  <section id="myView" class="hidden">
+    <div class="head">
+      <div>
+        <h2>내 단서판</h2>
+        <div class="sub">참가번호 <b id="myNo">-</b></div>
+      </div>
+      <div class="score"><span id="myFound">0</span><small> / <span id="myTotal">0</span></small></div>
+    </div>
+    <div class="progress"><i id="myBar" style="width:0"></i></div>
+    <div class="list" id="myList"></div>
+    <div id="doneBox"></div>
+    <p class="help">휴대폰 카메라로 QR을 찍으면 여기에 단서가 쌓여요. 찾은 단서를 누르면 쪽지를 다시 볼 수 있어요.</p>
+  </section>
+
+  <!-- 처음 온 사람 -->
+  <section id="welcome" class="hidden">
+    <p class="center">🔍 곳곳에 숨겨진 QR을 찾아<br>휴대폰 카메라로 찍어 보세요.<br>첫 QR을 찍으면 참가번호가 생겨요.</p>
+  </section>
+
+  <!-- 공개 보기 -->
+  <section id="boardView" class="hidden">
+    <div class="stats">
+      <div class="stat"><div class="label">참가</div><div class="num"><span id="bPlayers">0</span><small>명</small></div></div>
+      <div class="stat warn"><div class="label">확인 대기</div><div class="num"><span id="bWaiting">0</span><small>명</small></div></div>
+      <div class="stat"><div class="label">확인 완료</div><div class="num"><span id="bChecked">0</span><small>명</small></div></div>
+    </div>
+    <h2 class="sec">참가자별 진행</h2>
+    <div id="bPlayersList"></div>
+    <h2 class="sec">단서별 찾음</h2>
+    <div id="bBars"></div>
+  </section>
+
+  <div id="errBox" class="center err hidden"></div>
+</div>
+
+<!-- 쪽지 -->
+<div class="modal hidden" id="modal" onclick="if(event.target===this)closeNote()">
+  <div class="note">
+    <div class="nt" id="noteTitle"></div>
+    <p class="nm" id="noteMsg"></p>
+    <div class="again hidden" id="noteAgain">이미 찾은 단서예요</div>
+    <button onclick="closeNote()">단서판 보기</button>
+  </div>
+</div>
+
+<script>
+  // Cloudflare Worker 주소 — Worker 이름을 다르게 지었다면 여기만 바꾸세요
+  const API = "https://damp-feather-039d.gim135587.workers.dev";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pad = (n) => String(n).padStart(3, "0");
+  const store = {
+    get() { try { return localStorage.getItem("hunt_token") || ""; } catch { return ""; } },
+    set(v) { try { localStorage.setItem("hunt_token", v); } catch {} },
+  };
+  let me = null;
+
+  async function post(path, body) {
+    const res = await fetch(API + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.error || "오류가 났어요"); e.status = res.status; throw e; }
+    return data;
+  }
+
+  function setTitle(t) { $("title").textContent = t; document.title = t; }
+  function showOnly(id) {
+    ["loading", "myView", "welcome", "boardView", "errBox"].forEach((x) => $(x).classList.toggle("hidden", x !== id));
+  }
+  function showError(msg) {
+    $("errBox").textContent = "❌ " + (msg === "Failed to fetch" ? "서버에 연결하지 못했어요" : msg);
+    showOnly("errBox");
+  }
+
+  // 내 단서판 그리기
+  function renderMe(data, newId) {
+    me = data;
+    setTitle(data.title);
+    $("heroSub").textContent = data.total ? "쪽지 " + data.total + "개를 모두 찾으면 완주예요." : "아직 준비 중이에요.";
+    $("myNo").textContent = pad(data.no);
+    $("myFound").textContent = data.found.length;
+    $("myTotal").textContent = data.total;
+    $("myBar").style.width = data.total ? (data.found.length / data.total) * 100 + "%" : "0";
+    $("myList").innerHTML = data.board.map((c, i) => c.found
+      ? '<button class="item got' + (c.id === newId ? " new" : "") + '" onclick="showFound(\'' + c.id + '\')"><span class="mark">💌</span><span class="name">' + esc(c.name) + '</span><span class="state">획득</span></button>'
+      : '<div class="item"><span class="mark">' + String(i + 1).padStart(2, "0") + '</span><span class="name">' + esc(c.name) + '</span><span class="state">못 찾음</span></div>'
+    ).join("");
+    $("doneBox").innerHTML = data.status === "확인 대기"
+      ? '<div class="done"><big>🎉 완주!</big>모든 쪽지를 찾았어요.<br>이 화면을 운영자에게 보여 주세요.</div>'
+      : data.status === "확인 완료"
+      ? '<div class="done ok"><big>✅ 확인 완료</big>완주가 확인됐어요. 축하해요!</div>'
+      : "";
+    showOnly("myView");
+  }
+
+  function linkify(el, text) {
+    el.textContent = "";
+    const re = /(https?:\/\/[^\s<>"']+)/g;
+    let last = 0, m;
+    while ((m = re.exec(text))) {
+      el.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const a = document.createElement("a");
+      a.href = m[0]; a.textContent = m[0]; a.target = "_blank"; a.rel = "noopener noreferrer";
+      el.appendChild(a);
+      last = m.index + m[0].length;
+    }
+    el.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function openNote(name, msg, again) {
+    $("noteTitle").textContent = "💌 " + name;
+    linkify($("noteMsg"), msg || "(빈 쪽지예요)");
+    $("noteAgain").classList.toggle("hidden", !again);
+    $("modal").classList.remove("hidden");
+  }
+  function closeNote() { $("modal").classList.add("hidden"); }
+  function showFound(id) {
+    const c = me && me.found.find((x) => x.id === id);
+    if (c) openNote(c.name, c.msg, false);
+  }
+
+  // QR로 들어옴
+  async function scan(code) {
+    try {
+      const data = await post("/scan", { code, token: store.get() });
+      store.set(data.token);
+      history.replaceState({}, "", location.pathname);
+      renderMe(data, data.again ? null : data.clue.id);
+      openNote(data.clue.name, data.clue.msg, data.again);
+    } catch (e) {
+      showError(e.message);
+    }
+  }
+
+  async function loadMe() {
+    const token = store.get();
+    if (!token) { await loadTitle(); return showOnly("welcome"); }
+    try { renderMe(await post("/me", { token })); }
+    catch (e) {
+      if (e.status === 404) { await loadTitle(); showOnly("welcome"); }
+      else showError(e.message);
+    }
+  }
+
+  async function loadTitle() {
+    try { const s = await post("/state"); setTitle(s.title); } catch {}
+  }
+
+  // 공개 보기
+  async function loadBoard() {
+    try {
+      const s = await post("/state");
+      setTitle(s.title);
+      $("heroSub").textContent = "실시간 진행 현황";
+      $("bPlayers").textContent = s.stats.players;
+      $("bWaiting").textContent = s.stats.waiting;
+      $("bChecked").textContent = s.stats.checked;
+      const list = s.players.slice().sort((a, b) => b.found - a.found || a.no - b.no);
+      $("bPlayersList").innerHTML = list.length ? list.map((p) => {
+        const cls = p.status === "확인 대기" ? "wait" : p.status === "확인 완료" ? "ok" : "";
+        return '<div class="player"><div><div class="no">' + pad(p.no) + '번</div><div class="names">' + (p.names.length ? p.names.map(esc).join(" · ") : "아직 없음") + '</div></div>' +
+          '<div class="r"><div class="cnt">' + p.found + " / " + p.total + '개</div><div class="st ' + cls + '">' + p.status + "</div></div></div>";
+      }).join("") : '<p class="center">아직 참가자가 없어요</p>';
+      const max = Math.max(1, s.stats.players);
+      $("bBars").innerHTML = s.clues.map((c) => '<div class="bar-row"><span class="name">' + esc(c.name) + '</span><div class="bar"><i style="width:' + (c.count / max) * 100 + '%"></i></div><span class="n">' + c.count + "명</span></div>").join("");
+      showOnly("boardView");
+    } catch (e) {
+      if ($("boardView").classList.contains("hidden")) showError(e.message);
+    }
+  }
+
+  // 시작
+  const q = new URLSearchParams(location.search);
+  if (q.get("c")) scan(q.get("c"));
+  else if (q.get("board")) { loadBoard(); setInterval(() => { if (!document.hidden) loadBoard(); }, 10000); }
+  else loadMe();
+</script>
+</body>
+</html>
