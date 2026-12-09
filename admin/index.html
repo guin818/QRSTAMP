@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>운영판 | 쪽지 찾기</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #1e1e1b; --card: #2b2b27; --card2: #33332e; --line: #45453f;
+    --text: #f3efe6; --muted: #a8a397; --accent: #f08a6c;
+    --green: #1f4a35; --green-t: #c9efd6; --mint: #a8e0b8;
+    --warn-bg: #352a20; --warn: #f2c08a; --red: #ff8a7a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: Pretendard, "Noto Sans KR", sans-serif; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 26px 20px 60px; }
+  h1 { font-size: 30px; margin: 0 0 18px; line-height: 1.25; word-break: keep-all; }
+  .hidden { display: none !important; }
+  button { font: inherit; cursor: pointer; }
+  .btn {
+    padding: 12px 18px; border-radius: 14px; border: 1px solid #15150f;
+    background: var(--card); color: var(--text); font-weight: 700; font-size: 15px;
+    box-shadow: 0 3px 0 #141411;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #141411; }
+  .btn.green { background: var(--green); color: var(--green-t); border-color: var(--green); box-shadow: none; }
+  .btn.small { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
+  .btn.danger { color: var(--red); }
+  .btn:disabled { opacity: .5; }
+  .top-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--line); margin: 26px 0 20px; }
+  .tabs button {
+    background: none; border: none; color: var(--muted); font-size: 18px; font-weight: 600;
+    padding: 0 2px 12px; border-bottom: 3px solid transparent; margin-bottom: -1px;
+  }
+  .tabs button.on { color: var(--text); font-weight: 800; border-color: var(--accent); }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { background: var(--card); border-radius: 16px; padding: 14px 16px; }
+  .stat.warn { background: var(--warn-bg); }
+  .stat .label { color: var(--muted); font-size: 14px; }
+  .stat.warn .label { color: var(--warn); }
+  .stat .num { font-size: 34px; font-weight: 800; margin-top: 6px; }
+  .stat .num small { font-size: 14px; font-weight: 600; margin-left: 3px; }
+
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 30px 0 10px; }
+  .sec-head h2 { font-size: 20px; margin: 0; white-space: nowrap; }
+  .search { display: flex; gap: 8px; }
+  .search input {
+    width: 120px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); font: inherit; font-size: 15px;
+  }
+  .player { border-top: 1px solid var(--line); padding: 14px 0; }
+  .player .row1 { display: flex; justify-content: space-between; align-items: center; }
+  .player .no { font-size: 22px; font-weight: 800; }
+  .player .st { font-size: 14px; color: var(--muted); }
+  .player .st.wait { color: var(--warn); font-weight: 700; }
+  .player .st.ok { color: var(--mint); font-weight: 700; }
+  .player .cnt { font-size: 18px; margin-top: 6px; }
+  .player .names { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .player .acts { margin-top: 8px; }
+  .empty { color: var(--muted); text-align: center; padding: 26px 0; border-top: 1px solid var(--line); }
+
+  .bar-row { display: grid; grid-template-columns: 90px 1fr 50px; align-items: center; gap: 12px; margin: 14px 0; }
+  .bar-row .name { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { height: 9px; border-radius: 9px; background: var(--card2); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--mint); border-radius: 9px; transition: width .4s; }
+  .bar-row .n { text-align: right; font-weight: 700; }
+
+  .card { background: var(--card); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+  .field label { display: block; color: var(--muted); font-size: 13px; margin: 0 0 6px; }
+  .field + .field { margin-top: 12px; }
+  .field input, .field textarea {
+    width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); font: inherit; font-size: 15px;
+  }
+  .field textarea { min-height: 90px; resize: vertical; line-height: 1.5; }
+  .clue-grid { display: flex; gap: 14px; align-items: flex-start; }
+  .clue-grid .fields { flex: 1; min-width: 0; }
+  .qr-box { background: #fff; padding: 8px; border-radius: 10px; width: 112px; height: 112px; flex-shrink: 0; }
+  .qr-box img, .qr-box canvas { width: 96px !important; height: 96px !important; }
+  .clue-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .clue-meta { color: var(--muted); font-size: 12px; margin-top: 8px; word-break: break-all; }
+  .muted { color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+  .login { max-width: 340px; margin: 80px auto 0; text-align: center; }
+  .login input {
+    width: 100%; padding: 14px; border-radius: 14px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); font: inherit; font-size: 16px; text-align: center; margin: 16px 0 10px;
+  }
+  .err { color: var(--red); font-size: 14px; min-height: 1em; margin-top: 8px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 20px; font-size: 14px; font-weight: 600;
+    opacity: 0; transition: .25s; pointer-events: none; z-index: 10;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 420px) {
+    .stat .num { font-size: 28px; }
+    .search input { width: 96px; }
+    .bar-row { grid-template-columns: 76px 1fr 42px; }
+  }
+</style>
+</head>
+<body>
+<!-- 로그인 -->
+<div id="loginView" class="login hidden">
+  <h1>🔐 운영판</h1>
+  <input type="password" id="pwInput" placeholder="운영 비밀번호" onkeydown="if(event.key==='Enter')login()">
+  <button class="btn green" style="width:100%" onclick="login()">들어가기</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<div id="mainView" class="wrap hidden">
+  <h1 id="title">불러오는 중…</h1>
+  <div class="top-btns">
+    <button class="btn green" onclick="copyPublic()">🔗 공개 보기 링크</button>
+  </div>
+
+  <div class="tabs">
+    <button class="on" data-tab="status" onclick="showTab('status')">운영 현황</button>
+    <button data-tab="clues" onclick="showTab('clues')">단서 QR</button>
+  </div>
+
+  <!-- 운영 현황 -->
+  <section id="tab-status">
+    <div class="stats">
+      <div class="stat"><div class="label">참가</div><div class="num"><span id="sPlayers">0</span><small>명</small></div></div>
+      <div class="stat warn"><div class="label">확인 대기</div><div class="num"><span id="sWaiting">0</span><small>명</small></div></div>
+      <div class="stat"><div class="label">확인 완료</div><div class="num"><span id="sChecked">0</span><small>명</small></div></div>
+    </div>
+
+    <div class="sec-head">
+      <h2>참가자별 진행</h2>
+      <div class="search">
+        <input id="search" inputmode="numeric" placeholder="참가번호" onkeydown="if(event.key==='Enter')renderPlayers()">
+        <button class="btn small" onclick="renderPlayers()">찾기</button>
+      </div>
+    </div>
+    <div id="players"></div>
+
+    <div class="sec-head"><h2>단서별 찾음</h2></div>
+    <div id="bars"></div>
+  </section>
+
+  <!-- 단서 QR -->
+  <section id="tab-clues" class="hidden">
+    <div class="card">
+      <div class="field">
+        <label>게임 제목</label>
+        <input id="titleInput" maxlength="40">
+      </div>
+      <div class="clue-acts"><button class="btn small" onclick="saveTitle()">제목 저장</button></div>
+    </div>
+
+    <p class="muted">단서마다 QR이 하나씩 있어요. 참가자가 QR을 찍으면 그 단서의 쪽지가 열려요. 쪽지에 다음 단서가 숨은 곳의 힌트를 적어 두세요.</p>
+
+    <div id="clueList"></div>
+    <div class="top-btns">
+      <button class="btn green" onclick="addClue()">＋ 단서 추가</button>
+      <button class="btn" onclick="printAll()">🖨 QR 포스터 인쇄</button>
+    </div>
+
+    <div class="sec-head"><h2>기록 초기화</h2></div>
+    <p class="muted">참가자와 찾은 기록을 모두 지워요. 단서는 그대로 남아요. 시험해 본 뒤 진짜 시작하기 전에 쓰세요.</p>
+    <button class="btn danger" onclick="resetAll()">참가 기록 모두 지우기</button>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  // Cloudflare Worker 주소 — Worker 이름을 다르게 지었다면 여기만 바꾸세요
+  const API = "https://damp-feather-039d.gim135587.workers.dev";
+
+  const $ = (id) => document.getElementById(id);
+  let PW = "";
+  try { PW = localStorage.getItem("hunt_admin_pw") || ""; } catch {}
+  let state = null;
+  let editing = false;
+  const siteBase = location.origin + location.pathname.replace(/admin\.html$/, "");
+
+  function toast(t) {
+    const el = $("toast"); el.textContent = t; el.classList.add("show");
+    clearTimeout(el._h); el._h = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pad = (n) => String(n).padStart(3, "0");
+
+  async function api(path, body) {
+    const res = await fetch(API + path, {
+      method: body ? "POST" : "GET",
+      headers: { "Content-Type": "application/json", "X-Admin": PW },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) { logout(); throw new Error(data.error || "비밀번호가 틀렸어요"); }
+    if (!res.ok) throw new Error(data.error || "오류가 났어요");
+    return data;
+  }
+
+  // 로그인
+  async function login() {
+    PW = $("pwInput").value;
+    $("loginErr").textContent = "";
+    try {
+      await refresh(true);
+      try { localStorage.setItem("hunt_admin_pw", PW); } catch {}
+      $("loginView").classList.add("hidden");
+      $("mainView").classList.remove("hidden");
+    } catch (e) {
+      $("loginErr").textContent = e.message === "Failed to fetch" ? "서버에 연결하지 못했어요" : e.message;
+    }
+  }
+  function logout() {
+    try { localStorage.removeItem("hunt_admin_pw"); } catch {}
+    $("mainView").classList.add("hidden");
+    $("loginView").classList.remove("hidden");
+  }
+
+  async function refresh(rebuildClues) {
+    state = await api("/admin/state");
+    $("title").textContent = state.title;
+    document.title = "운영판 | " + state.title;
+    $("sPlayers").textContent = state.stats.players;
+    $("sWaiting").textContent = state.stats.waiting;
+    $("sChecked").textContent = state.stats.checked;
+    renderPlayers();
+    renderBars();
+    if (rebuildClues) renderClues();
+  }
+
+  function showTab(t) {
+    document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
+    $("tab-status").classList.toggle("hidden", t !== "status");
+    $("tab-clues").classList.toggle("hidden", t !== "clues");
+    if (t === "clues") renderClues();
+  }
+
+  // 운영 현황
+  function renderPlayers() {
+    if (!state) return;
+    const q = $("search").value.replace(/\D/g, "");
+    let list = state.players.slice().sort((a, b) => b.last - a.last);
+    if (q) list = list.filter((p) => String(p.no) === String(Number(q)));
+    if (!list.length) {
+      $("players").innerHTML = '<div class="empty">' + (q ? "그 번호의 참가자가 없어요" : "아직 참가자가 없어요") + "</div>";
+      return;
+    }
+    $("players").innerHTML = list.map((p) => {
+      const cls = p.status === "확인 대기" ? "wait" : p.status === "확인 완료" ? "ok" : "";
+      let acts = "";
+      if (p.status === "확인 대기") acts = '<div class="acts"><button class="btn small green" onclick="check(' + p.no + ',1)">✔ 확인하기</button></div>';
+      if (p.status === "확인 완료") acts = '<div class="acts"><button class="btn small" onclick="check(' + p.no + ',0)">확인 취소</button></div>';
+      return '<div class="player"><div class="row1"><span class="no">' + pad(p.no) + '번</span><span class="st ' + cls + '">' + p.status + "</span></div>" +
+        '<div class="cnt">' + p.found + " / " + p.total + "개</div>" +
+        '<div class="names">' + (p.names.length ? p.names.map(esc).join(" · ") : "아직 찾은 단서 없음") + "</div>" + acts + "</div>";
+    }).join("");
+  }
+
+  function renderBars() {
+    const max = Math.max(1, state.stats.players);
+    $("bars").innerHTML = state.clues.length
+      ? state.clues.map((c) => '<div class="bar-row"><span class="name">' + esc(c.name) + '</span><div class="bar"><i style="width:' + (c.count / max) * 100 + '%"></i></div><span class="n">' + c.count + "명</span></div>").join("")
+      : '<div class="empty">단서 QR 탭에서 단서를 추가해 주세요</div>';
+  }
+
+  async function check(no, v) {
+    try { await api("/admin/check", { no, checked: v }); await refresh(); toast(v ? pad(no) + "번 확인 완료!" : "확인을 취소했어요"); }
+    catch (e) { toast("❌ " + e.message); }
+  }
+
+  function copyPublic() {
+    const link = siteBase + "?board=1";
+    copy(link, "공개 보기 링크를 복사했어요");
+  }
+  async function copy(text, msg) {
+    try { await navigator.clipboard.writeText(text); }
+    catch { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+    toast(msg);
+  }
+
+  // 단서 QR
+  const clueLink = (id) => siteBase + "?c=" + id;
+
+  function renderClues() {
+    if (!state) return;
+    $("titleInput").value = state.title;
+    if (!state.clues.length) { $("clueList").innerHTML = '<div class="card muted">아직 단서가 없어요. 아래 버튼으로 추가하세요.</div>'; return; }
+    $("clueList").innerHTML = state.clues.map((c) =>
+      '<div class="card" data-id="' + c.id + '"><div class="clue-grid"><div class="fields">' +
+      '<div class="field"><label>단서 이름</label><input class="cName" maxlength="30" value="' + esc(c.name) + '"></div>' +
+      '</div><div class="qr-box" id="qr-' + c.id + '"></div></div>' +
+      '<div class="field"><label>쪽지 내용 (QR을 찍으면 보여요)</label><textarea class="cMsg" maxlength="1000" placeholder="예) 다음 쪽지는 냉장고 옆에 있어!">' + esc(c.msg) + "</textarea></div>" +
+      '<div class="clue-acts"><button class="btn small green" onclick="saveClue(\'' + c.id + '\')">저장</button>' +
+      '<button class="btn small" onclick="downloadQR(\'' + c.id + '\')">QR 저장</button>' +
+      '<button class="btn small" onclick="copy(\'' + clueLink(c.id) + '\', \'단서 링크를 복사했어요\')">링크 복사</button>' +
+      '<button class="btn small danger" onclick="deleteClue(\'' + c.id + '\')">삭제</button></div>' +
+      '<div class="clue-meta">' + c.count + "명이 찾음</div></div>"
+    ).join("");
+    state.clues.forEach((c) => new QRCode($("qr-" + c.id), { text: clueLink(c.id), width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M }));
+  }
+
+  function cardOf(id) { return document.querySelector('.card[data-id="' + id + '"]'); }
+
+  async function saveClue(id) {
+    const card = cardOf(id);
+    try {
+      await api("/admin/clue", { id, name: card.querySelector(".cName").value, msg: card.querySelector(".cMsg").value });
+      await refresh();
+      const c = state.clues.find((x) => x.id === id);
+      if (c) card.querySelector(".cName").value = c.name;
+      toast("저장했어요");
+    } catch (e) { toast("❌ " + e.message); }
+  }
+
+  async function addClue() {
+    try { await api("/admin/clue", { name: "", msg: "" }); await refresh(true); toast("단서를 추가했어요"); window.scrollTo(0, document.body.scrollHeight); }
+    catch (e) { toast("❌ " + e.message); }
+  }
+
+  async function deleteClue(id) {
+    const c = state.clues.find((x) => x.id === id);
+    if (!confirm((c ? c.name : "이 단서") + "를 지울까요? 찾은 기록도 같이 지워지고, 붙여 둔 QR은 더 이상 안 돼요.")) return;
+    try { await api("/admin/clue/delete", { id }); await refresh(true); toast("지웠어요"); }
+    catch (e) { toast("❌ " + e.message); }
+  }
+
+  function qrDataUrl(id) {
+    const box = $("qr-" + id);
+    const canvas = box && box.querySelector("canvas");
+    if (canvas) return canvas.toDataURL("image/png");
+    const img = box && box.querySelector("img");
+    return img ? img.src : "";
+  }
+
+  function downloadQR(id) {
+    const c = state.clues.find((x) => x.id === id);
+    const a = document.createElement("a");
+    a.href = qrDataUrl(id);
+    a.download = (c ? c.name : "단서") + " QR.png";
+    a.click();
+  }
+
+  function printAll() {
+    if (!state.clues.length) return toast("단서를 먼저 추가해 주세요");
+    if ($("tab-clues").classList.contains("hidden")) renderClues();
+    const pages = state.clues.map((c) =>
+      '<div class="page"><div class="t">' + esc(state.title) + '</div><img src="' + qrDataUrl(c.id) + '"><div class="n">' + esc(c.name) + '</div><div class="s">📱 QR을 찍어 쪽지를 열어 보세요</div></div>'
+    ).join("");
+    const w = window.open("", "_blank");
+    if (!w) return toast("팝업이 막혔어요. 허용해 주세요");
+    w.document.write('<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>' + esc(state.title) + ' QR</title><style>' +
+      'body{margin:0;font-family:sans-serif}.page{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;page-break-after:always;text-align:center}' +
+      '.t{font-size:28px;font-weight:800;margin-bottom:24px}img{width:70vmin;height:70vmin;image-rendering:pixelated}.n{font-size:44px;font-weight:800;margin-top:20px}.s{font-size:20px;color:#555;margin-top:10px}' +
+      '</style></head><body>' + pages + '<script>window.onload=function(){setTimeout(function(){print()},300)}<\/script></body></html>');
+    w.document.close();
+  }
+
+  async function saveTitle() {
+    try { await api("/admin/title", { title: $("titleInput").value }); await refresh(); toast("제목을 저장했어요"); }
+    catch (e) { toast("❌ " + e.message); }
+  }
+
+  async function resetAll() {
+    if (!confirm("참가자와 찾은 기록을 모두 지울까요? 되돌릴 수 없어요.")) return;
+    try { await api("/admin/reset", {}); await refresh(); toast("기록을 모두 지웠어요"); }
+    catch (e) { toast("❌ " + e.message); }
+  }
+
+  // 시작
+  if (PW) {
+    refresh(true).then(() => $("mainView").classList.remove("hidden")).catch(() => $("loginView").classList.remove("hidden"));
+  } else {
+    $("loginView").classList.remove("hidden");
+  }
+  // 운영 현황은 10초마다 새로고침 (단서 편집 중에는 단서 칸을 건드리지 않음)
+  setInterval(() => { if (PW && !$("mainView").classList.contains("hidden") && !document.hidden) refresh(false).catch(() => {}); }, 10000);
+</script>
+</body>
+</html>
